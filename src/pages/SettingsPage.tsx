@@ -1,8 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AUTOLOCK_OPTIONS, useAuth } from '../auth/AuthContext';
 import { changePassword, wipeAll } from '../auth/authService';
-import { biometricInfo, disableBiometric, enableBiometric, isBiometricEnabled } from '../auth/biometric';
+import {
+  biometricInfo,
+  disableBiometric,
+  enableBiometric,
+  getBiometricMethod,
+  isBiometricEnabled,
+  METHOD_LABEL,
+  type BiometricInfo,
+  type BiometricMethod,
+} from '../auth/biometric';
 import { ConfirmIdentity } from '../components/ConfirmIdentity';
 import { identityRecentlyConfirmed } from '../auth/identity';
 import { setChallengesEnabled, useChallengesEnabled } from '../lib/challengesToggle';
@@ -104,7 +113,15 @@ export function SettingsPage({ onBack }: { onBack: () => void }) {
   const [autoFiles, setAutoFiles] = useState<AutoBackupFile[]>([]);
   const [autoBusy, setAutoBusy] = useState(false);
   const refreshAutoFiles = () => void listAutoBackups().then(setAutoFiles);
-  const [bio, setBio] = useState({ available: false, enabled: false, label: 'biometría' });
+  const [bio, setBio] = useState<BiometricInfo & { enabled: boolean; method: BiometricMethod }>({
+    available: false,
+    canFingerprint: false,
+    canFace: false,
+    enabled: false,
+    label: 'biometría',
+    method: 'fingerprint',
+  });
+  const pendingMethod = useRef<BiometricMethod>('fingerprint');
   const toast = useToast();
 
   const fields = useLiveQuery(() => db.fields.where('table').equals(table).sortBy('order'), [table]);
@@ -119,7 +136,10 @@ export function SettingsPage({ onBack }: { onBack: () => void }) {
     refreshAutoFiles();
     void (async () => {
       const info = await biometricInfo();
-      setBio({ available: info.available, label: info.label, enabled: await isBiometricEnabled() });
+      const method = await getBiometricMethod();
+      // Si el método guardado ya no existe en el teléfono, se propone el que sí haya.
+      const usable: BiometricMethod = (method === 'face' ? info.canFace : info.canFingerprint) ? method : info.canFingerprint ? 'fingerprint' : 'face';
+      setBio({ ...info, enabled: await isBiometricEnabled(), method: usable });
     })();
   }, []);
 
@@ -131,12 +151,13 @@ export function SettingsPage({ onBack }: { onBack: () => void }) {
     if (action === 'biometric') {
       const key = getDataKey();
       if (!key) return;
+      const method = pendingMethod.current;
       try {
-        await enableBiometric(user!.username, key);
-        setBio((b) => ({ ...b, enabled: true }));
-        toast.show(`Desbloqueo con ${bio.label} activado ✅`);
+        await enableBiometric(user!.username, key, method);
+        setBio((b) => ({ ...b, enabled: true, method, label: METHOD_LABEL[method] }));
+        toast.show(`Desbloqueo con ${METHOD_LABEL[method]} activado ✅`);
       } catch {
-        toast.show('No se activó el desbloqueo biométrico');
+        toast.show(`No se activó el desbloqueo con ${METHOD_LABEL[method]}`);
       } finally {
         key.fill(0);
       }
@@ -280,25 +301,69 @@ export function SettingsPage({ onBack }: { onBack: () => void }) {
             </select>
           </div>
           {bio.available && (
-            <label className="list-row">
-              <span className="row-gap">
-                <Icon name="fingerprint" size={18} /> Desbloquear con {bio.label}
-              </span>
-              <input
-                type="checkbox"
-                className="switch"
-                checked={bio.enabled}
-                onChange={(e) => {
-                  if (e.target.checked) setIdentityFor('biometric');
-                  else
-                    void run(async () => {
-                      await disableBiometric();
-                      setBio((b) => ({ ...b, enabled: false }));
-                      toast.show('Desbloqueo biométrico desactivado');
-                    });
-                }}
-              />
-            </label>
+            <div className="list-row bio-row">
+              <label className="bio-switch">
+                <span className="row-gap">
+                  <Icon name={bio.method === 'face' ? 'face' : 'fingerprint'} size={18} />
+                  <span className="list-text">
+                    Desbloqueo biométrico
+                    <small className="muted">
+                      {bio.enabled ? `Activo con ${METHOD_LABEL[bio.method]}` : 'Entra sin escribir la contraseña'}
+                    </small>
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="switch"
+                  checked={bio.enabled}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      pendingMethod.current = bio.method;
+                      setIdentityFor('biometric');
+                    } else
+                      void run(async () => {
+                        await disableBiometric();
+                        setBio((b) => ({ ...b, enabled: false }));
+                        toast.show('Desbloqueo biométrico desactivado');
+                      });
+                  }}
+                />
+              </label>
+              {bio.canFingerprint && bio.canFace && (
+                <div
+                  className="segmented sliding bio-methods"
+                  role="radiogroup"
+                  aria-label="Método de desbloqueo"
+                  style={{ '--n': 2, '--idx': bio.method === 'face' ? 1 : 0 } as CSSProperties}
+                >
+                  {(['fingerprint', 'face'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={bio.method === m}
+                      className={bio.method === m ? 'on-neutral' : ''}
+                      onClick={() => {
+                        if (bio.method === m) return;
+                        if (bio.enabled) {
+                          // Cambiar de método reemplaza al anterior: se pide identidad y se activa el nuevo.
+                          pendingMethod.current = m;
+                          setIdentityFor('biometric');
+                        } else setBio((b) => ({ ...b, method: m }));
+                      }}
+                    >
+                      <Icon name={m === 'face' ? 'face' : 'fingerprint'} size={16} /> {m === 'face' ? 'Rostro' : 'Huella'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {bio.method === 'face' && (
+                <small className="hint">
+                  En la mayoría de teléfonos Android el reconocimiento facial es menos seguro que la huella (una foto o alguien parecido podría pasar). Si tu
+                  teléfono tiene huella, es la opción más segura.
+                </small>
+              )}
+            </div>
           )}
           <label className="list-row">
             <span className="row-gap">

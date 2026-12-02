@@ -88,7 +88,7 @@ export function AuthScreen() {
         {bio && (
           <>
             <button type="button" className="btn btn-primary block bio-btn" onClick={tryBiometric}>
-              <Icon name="fingerprint" size={22} /> Desbloquear con {bio}
+              <Icon name={bio === 'rostro' ? 'face' : 'fingerprint'} size={22} /> Desbloquear con {bio}
             </button>
             {bioError && <p className="form-error">{bioError}</p>}
             <div className="divider">

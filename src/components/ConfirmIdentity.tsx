@@ -54,7 +54,7 @@ export function ConfirmIdentity({
       {bio && (
         <>
           <button type="button" className="btn btn-primary block bio-btn" onClick={useBiometric}>
-            <Icon name="fingerprint" size={20} /> Usar {bio}
+            <Icon name={bio === 'rostro' ? 'face' : 'fingerprint'} size={20} /> Usar {bio}
           </button>
           {bioError && <p className="form-error">{bioError}</p>}
           <div className="divider">
