@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_goal_label">Mi meta</string>
+    <string name="widget_goal_desc">Progreso de una de tus metas de ahorro</string>
+    <string name="widget_goals_label">Mis metas</string>
+    <string name="widget_goals_desc">Tus metas activas de un vistazo</string>
+    <string name="widget_quick_label">Ingreso rápido</string>
+    <string name="widget_quick_desc">Registra un ahorro en un toque</string>
+    <string name="widget_empty">Abre Alcancía para ver tus metas</string>
+    <string name="widget_quick_text">Ahorrar</string>
+    <string name="widget_config_title">¿Qué meta quieres en el widget?</string>
+    <string name="widget_config_empty">Primero abre Alcancía e inicia sesión para que tus metas aparezcan aquí.</string>
+    <string name="widget_config_open">Abrir Alcancía</string>
+</resources>

@@ -1,0 +1,17 @@
+# Fines de línea consistentes entre Windows y otros sistemas.
+* text=auto
+
+# Scripts de Gradle: el de Linux/macOS necesita LF y el de Windows CRLF.
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Binarios: nunca convertir.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.jar binary
+*.mp3 binary
+*.ogg binary
+*.wav binary

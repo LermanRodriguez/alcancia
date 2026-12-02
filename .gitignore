@@ -1,0 +1,72 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ==========================================================
+# Alcancía: archivos que NUNCA se deben subir al repositorio
+# ==========================================================
+# Llave de firma de la app y su contraseña (secretos)
+android/keystore.properties
+android/keystore/
+keystore.properties
+*.jks
+*.keystore
+alcancia-release*
+
+# Configuración local del SDK de Android (ruta de este PC)
+android/local.properties
+
+# Instaladores y paquetes compilados (se comparten por GitHub Releases, no en el código)
+instalador/
+*.apk
+*.aab
+
+# Variables de entorno / secretos locales
+.env
+.env.*
+
+# Otras llaves, certificados y credenciales
+*.p12
+*.pfx
+*.pem
+*.key
+*.p8
+google-services.json
+GoogleService-Info.plist
+credentials*.json
+secrets.*
+*.secret
+
+# Documentos con datos personales: respaldos y reportes exportados desde la app
+# (Excel, PDF, CSV y copias automáticas cifradas). Nunca van al código.
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.alcancia
+# Carpeta de respaldos si se copia del teléfono a la raíz (anclada a la raíz: no toca el paquete Java "alcancia").
+/Alcancia/
+
+# Ajustes locales de Claude Code
+.claude/settings.local.json
